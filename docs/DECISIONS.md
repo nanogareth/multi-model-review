@@ -29,3 +29,10 @@ Concise log of scope, methodology, and design decisions for `multi-model-review`
 - **Directionality control:** Balance Claude-authored and Gemini-authored artifacts, or run both review directions on a paired subset. That separates cross-model diversity from raw reviewer capability (`Song2026`, `Xiang2026`).
 - **Selection-bias control and blind scoring:** Source known defects from human-caught bugs, failing tests, or independently planted faults, never from defects caught only by one of the evaluated models. Keep the human scorer blind to which protocol produced each critique.
 - **Matched revision step for false flips:** Run outputs from all four protocols (A, B, C, and D) through the same author-revision or acceptance rule so one-shot critics (Protocol B) and multi-turn threads (Protocol D) face identical false-flip and false-alarm scoring.
+
+## 2026-12-01 — Adopt four systematic-review controls from `research_tool`
+
+- **Verbatim-quote provenance:** Tighten the evidence gate for research reasoning and technical prose so every critique cites an exact verbatim quote plus section/line anchor rather than a paraphrase (adapted from `C:\GitHub\research_tool\PROVENANCE.md`).
+- **Dual-screener inter-rater agreement:** Track defect-level Jaccard overlap and agreement rate between the two blind reviewers in Protocol C before reconciliation, measuring cross-family independence directly (addressing the single-screener gap in `C:\GitHub\research_tool\METHODOLOGY_REVIEW.md`).
+- **Three-way acceptance triage (`Accept / Reject / Uncertain`):** Add an explicit `Uncertain` bucket to the matched acceptance step so borderline findings escalate to the human owner instead of forcing premature flips.
+- **Structured bias checklist:** Supply the seven-type bias checklist (selection, publication, confirmation, funding, methodological, reporting, cognitive) from `C:\GitHub\research_tool\SYSTEMATIC_RESEARCH.md` as a concrete rubric aid for research reasoning and prose reviews.

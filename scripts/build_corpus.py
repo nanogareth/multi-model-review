@@ -706,15 +706,17 @@ All runs execute strictly through interactive local sessions or deterministic lo
 A critique item is **admissible** only if it satisfies its artifact class gate:
 
 - **Code diffs (`code_diff`):** exact `file:line` location plus a failing test, reproducible counterexample input, or concrete contract/type violation.
-- **Research reasoning and specs (`research_reasoning`):** exact quoted claim plus a specific falsifiable failure (unstated confound, train/test overlap, missing baseline/floor, cited counter-evidence, or logical/mathematical contradiction).
-- **Technical prose (`technical_prose`):** exact `file:line` or table/section quote plus a verifiable factual error, arithmetic/CI contradiction, broken reference, or explicit rule violation.
+- **Research reasoning and specs (`research_reasoning`):** exact verbatim quotation from the artifact plus section/line anchor and a specific falsifiable failure (unstated confound, train/test overlap, missing baseline/floor, cited counter-evidence, or logical/mathematical contradiction). Reviewers may also check against the seven-type bias taxonomy (selection, publication, confirmation, funding, methodological, reporting, cognitive).
+- **Technical prose (`technical_prose`):** exact verbatim quotation plus `file:line` or table/section anchor and a verifiable factual error, arithmetic/CI contradiction, broken reference, or explicit rule violation.
 
-Critiques without a concrete anchor are logged as `evidence_gate_rejected` and excluded from revision.
+Critiques without a concrete verbatim quote or `file:line` anchor are logged as `evidence_gate_rejected` and excluded from revision.
 
 ## 3. Matched Acceptance / Revision Step (False-Flip Parity)
 
-Every protocol (A, B, C, D) hands its admissible findings to the same fixed acceptance step:
-- Accept a finding if and only if its evidence-gate anchor checks out on inspection or deterministic execution.
+Every protocol (A, B, C, D) hands its admissible findings to the same fixed three-way triage step (`Accept / Reject / Uncertain`):
+- **Accept** a finding if and only if its evidence-gate anchor checks out on inspection or deterministic execution.
+- **Reject** a finding if verification disproves it (logged under `false_alarms`).
+- **Uncertain** escalates borderline findings to the human owner rather than forcing a premature accept or reject flip.
 - Record a **false flip** whenever an accepted or persuasive finding overturns a *correct* claim or breaks *clean* code (including on the 6 clean negative controls).
 
 ## 4. Defect-Level Scoring Metrics (Blind Human Scorer)
@@ -725,6 +727,8 @@ The human scorer grades anonymized protocol outputs without knowing whether an o
 - **Missed defect (`missed_defects`):** ground-truth defect in `corpus/manifest.json` not caught by the protocol.
 - **False alarm (`false_alarms`):** finding flagging a non-defect (especially on the 6 clean negative controls) that fails verification.
 - **False flip (`false_flips`):** finding that causes a correct claim or clean code to be wrongly altered or rejected.
+- **Uncertain escalations (`uncertain_escalations`):** borderline admissible findings deferred to human judgement.
+- **Inter-rater agreement (`peer_jaccard`, Protocol C only):** Jaccard overlap between the two blind reviewers' admissible defect sets before reconciliation, measuring cross-family independence directly.
 - **Cost / effort:** `wall_minutes` and turn count per artifact.
 
 ## 5. Per-Category Kill Bar (from `docs/DECISIONS.md`)
@@ -849,6 +853,8 @@ def main() -> int:
                 "missed_defects",
                 "false_alarms",
                 "false_flips",
+                "uncertain_escalations",
+                "peer_jaccard",
                 "evidence_gate_passed",
                 "evidence_gate_rejected",
                 "wall_minutes",
@@ -857,7 +863,7 @@ def main() -> int:
         )
         for entry in manifest_entries:
             for proto in ("A", "B", "C", "D"):
-                w.writerow([entry["artifact_id"], entry["category"], proto, "", "", "", "", "", "", "", "", ""])
+                w.writerow([entry["artifact_id"], entry["category"], proto, "", "", "", "", "", "", "", "", "", "", ""])
 
     print(f"Materialized {len(manifest_entries)} artifacts ({n_defective} defective, {n_clean} clean = {n_clean/len(manifest_entries):.1%}), {total_defects} ground-truth defects.")
     print("Anti-leakage scan: 0 forbidden tokens.")

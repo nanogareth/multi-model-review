@@ -1,0 +1,11 @@
+schema: portfolio/project@1
+id: multi-model-review
+name: "multi-model-review"
+aliases: ["nanogareth/multi-model-review"]
+partition: personal
+domain: professional
+owner: gareth
+kinds: [content]
+status: active
+summary: "Research into patterns, empirical evidence, failure modes, and tooling for using multiple language models to review, critique, and adversarially test work"
+bets: []

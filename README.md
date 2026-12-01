@@ -16,5 +16,7 @@ In `reasoning-lab` (1 Dec 2026) the owner switched from one model to another mid
 
 ## Docs
 
+- `AGENTS.md`: research operating rules and evidence standards.
 - `docs/FINDINGS.md`: sourced findings, each with a citation and a note on how strong the evidence is.
 - `docs/SOURCES.md`: bibliography of papers, posts, repositories and tools.
+- `docs/DECISIONS.md`: log of scope, methodology, and design decisions.

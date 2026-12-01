@@ -1,6 +1,6 @@
 # Findings
 
-First-pass sweep (2026-12-01). Each entry cites its source in `docs/SOURCES.md` and rates evidence strength:
+Phase 1 literature and tooling sweep (updated 2026-12-01). Each entry cites its source in `docs/SOURCES.md` and rates evidence strength:
 
 - **Strong**: controlled evaluation, benchmark with ablations, or replicated study.
 - **Moderate**: single-study result, structured practitioner evaluation, or detailed engineering write-up with data.

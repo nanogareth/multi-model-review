@@ -5,11 +5,11 @@ Bibliography of papers, engineering write-ups, repositories, and tools cited in 
 ## Papers and preprints
 
 - **[Du2023]** Yilun Du, Shuang Li, Antonio Torralba, Joshua B. Tenenbaum, and Igor Mordatch (2023, ICML 2024). *Improving Factuality and Reasoning in Language Models through Multiagent Debate*. https://arxiv.org/abs/2305.14325
-- **[Huang2024]** Jie Huang, Xinyun Chen, Swaroop Mishra, Huaixiu Steven Zheng, Adams Wei Yu, Xinying Song, and Denny Zhou (2023, ICLR 2024). *Large Language Models Cannot Self-Correct Reasoning Yet*. https://arxiv.org/abs/2310.01798
-- **[Kamoi2024]** Ryo Kamoi, Yusen Zhang, Nan Zhang, Jiawei Han, and Rui Zhang (2024, TACL). *When Can LLMs Actually Correct Their Own Mistakes? A Critical Survey of Self-Correction of LLMs*. https://arxiv.org/abs/2406.01297
 - **[Liang2023]** Tian Liang et al. (2023). *Encouraging Divergent Thinking in Large Language Models through Multi-Agent Debate*. https://arxiv.org/abs/2305.19118
+- **[Huang2024]** Jie Huang, Xinyun Chen, Swaroop Mishra, Huaixiu Steven Zheng, Adams Wei Yu, Xinying Song, and Denny Zhou (2023, ICLR 2024). *Large Language Models Cannot Self-Correct Reasoning Yet*. https://arxiv.org/abs/2310.01798
 - **[Panickssery2024]** Arjun Panickssery, Samuel R. Bowman, and Shi Feng (2024). *LLM Evaluators Recognize and Favor Their Own Generations*. https://arxiv.org/abs/2404.13076
 - **[Verga2024]** Pat Verga et al. (2024). *Replacing Judges with Juries: Evaluating LLM Generations with a Panel of Diverse Models*. https://arxiv.org/abs/2404.18796
+- **[Kamoi2024]** Ryo Kamoi, Yusen Zhang, Nan Zhang, Jiawei Han, and Rui Zhang (2024, TACL). *When Can LLMs Actually Correct Their Own Mistakes? A Critical Survey of Self-Correction of LLMs*. https://arxiv.org/abs/2406.01297
 - **[Zhang2025]** Hangfan Zhang, Zhiyao Cui, Jianhao Chen, Xinrun Wang, Qiaosheng Zhang, Zhen Wang, Dinghao Wu, and Shuyue Hu (2025). *Stop Overvaluing Multi-Agent Debate—We Must Rethink Evaluation and Embrace Model Heterogeneity*. https://arxiv.org/abs/2502.08788
 - **[Choi2025]** Hyeong Kyu Choi, Xiaojin Zhu, and Yixuan Li (2025). *Debate or Vote: Which Yields Better Decisions in Multi-Agent Large Language Models?* https://arxiv.org/abs/2508.17536
 - **[Wynn2025]** Andrea Wynn, Harsh Satija, and Gillian Hadfield (2025). *Talk Isn't Always Cheap: Understanding Failure Modes in Multi-Agent Debate*. https://arxiv.org/abs/2509.05396

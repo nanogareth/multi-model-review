@@ -18,3 +18,14 @@ Concise log of scope, methodology, and design decisions for `multi-model-review`
   3. **Phase 3 (Four-protocol ablation):** Compare (A) deterministic checks + fresh-context same-model self-review, (B) one-shot clean-context cross-model critic, (C) blind parallel critique + single reconciliation pass, and (D) sequential `peer_thread.py` (2–4 turns) on true catches, false flips, false-alarm noise, and cost.
   4. **Phase 4 (Targeted tooling upgrade):** Modify `~/.claude/tools/peer_thread.py` only for features that beat Baseline A in Phase 3 (e.g., blind initial pass, pre-Turn-2 deterministic checks, append-only outcome log).
 - **Kill bar:** Drop cross-model review for any task category where it fails to beat fresh-context same-model self-review on verifiable defect detection or produces more false flips than true catches.
+
+## 2026-12-01 — Phase 2–3 experimental controls and per-class evidence gate
+
+- **Per-class evidence gate:**
+  - *Code diffs:* cite `file:line` plus a failing test, a reproducible counterexample input, or a concrete contract/type violation.
+  - *Research reasoning and specs:* quote the claim and name a falsifiable failure (an unstated confound, a missing baseline or floor, cited counter-evidence, or a logical/mathematical contradiction).
+  - *Technical prose:* cite `file:line` plus a factual error, a broken reference, or an explicit rule violation.
+- **Unit of analysis and pilot scope:** Score individual defects rather than whole files. Targeting 4–5 independent defects per defective artifact gives per-category kill bars usable precision without inflating file count. Start with one category—research reasoning and specs, piloted on the `reasoning-lab` test case—before adding code diffs and prose.
+- **Directionality control:** Balance Claude-authored and Gemini-authored artifacts, or run both review directions on a paired subset. That separates cross-model diversity from raw reviewer capability (`Song2026`, `Xiang2026`).
+- **Selection-bias control and blind scoring:** Source known defects from human-caught bugs, failing tests, or independently planted faults, never from defects caught only by one of the evaluated models. Keep the human scorer blind to which protocol produced each critique.
+- **Matched revision step for false flips:** Run outputs from all four protocols (A, B, C, and D) through the same author-revision or acceptance rule so one-shot critics (Protocol B) and multi-turn threads (Protocol D) face identical false-flip and false-alarm scoring.

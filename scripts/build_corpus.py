@@ -699,7 +699,7 @@ All runs execute strictly through interactive local sessions or deterministic lo
 - **Protocol C (Blind parallel critique + single reconciliation):**
   Both Claude Code and Antigravity independently write blind critiques of `corpus/artifacts/AXX.md` to separate files before either reads the other's output. Run one evidence-gated reconciliation pass that retains only claims passing Section 2.
 - **Protocol D (Sequential `peer_thread.py`, 2–4 turns):**
-  Run `py C:\\Users\\nanog\\.claude\\tools\\peer_thread.py` (`max_turns=4`) with Turn 1 and Turn 2 alternating between Claude Code and Antigravity, ending with the standard status table (`AGREED`, `CONTESTED`, `RESOLVED`, `OWNER-DECISION`).
+  Run `py ~/.claude/tools/peer_thread.py` (`max_turns=4`) with Turn 1 and Turn 2 alternating between Claude Code and Antigravity, ending with the standard status table (`AGREED`, `CONTESTED`, `RESOLVED`, `OWNER-DECISION`).
 
 ## 2. Per-Class Evidence Gate (Admissibility Rule)
 

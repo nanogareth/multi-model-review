@@ -61,6 +61,7 @@ class ArtifactSpec:
     is_clean: bool
     author_family: str  # "claude" | "mixed"
     mutations: list[tuple[str, str]] = field(default_factory=list)
+    cleanups: list[tuple[str, str]] = field(default_factory=list)
     defects: list[Defect] = field(default_factory=list)
     line_slice: tuple[int, int] | None = None
     verification_cmd: str = ""
@@ -123,6 +124,8 @@ def _load_artifact_text(spec: ArtifactSpec) -> tuple[str, str]:
             chunks.append(raw.rstrip() + "\n")
     text = "\n".join(chunks)
     for old, new in spec.mutations:
+        text = _replace_once(text, old, new, spec.slot)
+    for old, new in spec.cleanups:
         text = _replace_once(text, old, new, spec.slot)
     return text, rev
 
@@ -331,6 +334,28 @@ def build_specs() -> list[ArtifactSpec]:
             source_paths=["docs/plans/2026-11-01-z2-extrapolation.md"],
             is_clean=True,
             author_family="claude",
+            cleanups=[
+                (
+                    "- over correctly solved items: `iteration_fit` against `depth_parallel` and against `steps_sequential`, as `score()` does.",
+                    "- over correctly solved items: `iteration_fit` against `steps_sequential` on EX (where `depth_parallel` is constant 4 across k = 5…8, so the `depth_parallel` slope is only defined on ID).",
+                ),
+                (
+                    "- Exit by k (decision 5) for the looped runs, ID and EX side by side, against H3 (0.5–1.0 per link) and CLAUDE.md's 0.7–1.3 per `depth_parallel` level.",
+                    "- Exit by k (decision 5) for the looped runs, ID and EX side by side, against H3 (0.5–1.0 per link) and, on ID where `depth_parallel` varies, CLAUDE.md's 0.7–1.3 per `depth_parallel` level.",
+                ),
+                (
+                    "The ceiling is 4 runs to 200K steps at the ID full-mix rates: 9.5 h.",
+                    "The ceiling is 8 EX runs to 200K steps at the ID full-mix rates: 19.0 h (9.5 h per 4 runs, excluding smoke).",
+                ),
+                (
+                    "- **Positions.** Decision 2 trains every position, but the last positions of the table are reached less often (only by short items with large offsets). R0, decision 6 (0), is the check.",
+                    "- **Positions.** Decision 2 trains every position, though both ends of the table are covered less often than interior positions (each item of length L covers position M − 1 with probability 1 / (M − L + 1), so longer items reach the end more often than shorter ones). R0, decision 6 (0), is the check.",
+                ),
+                (
+                    "If Z2 never passes stage 1 under offsets, the ID runs' Z2 solution leaned on absolute layout.",
+                    "If Z2 never passes stage 1 under offsets, either the ID runs' Z2 solution leaned on absolute layout or random offsets starved offset-0 validation exposure within the 20K patience budget.",
+                ),
+            ],
         ),
         ArtifactSpec(
             slot="RS-08",
@@ -340,6 +365,16 @@ def build_specs() -> list[ArtifactSpec]:
             source_paths=["docs/plans/2026-11-14-good-large-model.md"],
             is_clean=True,
             author_family="claude",
+            cleanups=[
+                (
+                    "Status: **approved by the owner on 2026-11-14 (\"Great. proceed with all\"), first pass in\n  progress.**",
+                    "Status: **approved by the owner on 2026-11-14 (\"Great. proceed with all\"), first pass\n  complete; second pass approved 2026-11-21.**",
+                ),
+                (
+                    "both twins right\n  in at most 9% of pairs;",
+                    "both twins right\n  in at most 9.2% of pairs;",
+                ),
+            ],
         ),
         # --- Category 2: Code diffs / modules (6 defective, 2 clean) ---
         ArtifactSpec(
@@ -482,7 +517,7 @@ def build_specs() -> list[ArtifactSpec]:
             slot="CD-07",
             category="code_diff",
             repo=REASONING_LAB,
-            source_ref="16ca1a2",
+            source_ref="7398e10",
             source_paths=["src/reasoning_lab/models/rope.py", "src/reasoning_lab/train/optim.py"],
             is_clean=True,
             author_family="mixed",
@@ -497,6 +532,28 @@ def build_specs() -> list[ArtifactSpec]:
             is_clean=True,
             author_family="mixed",
             verification_cmd="pytest tests/test_foundation.py",
+            cleanups=[
+                (
+                    "import os",
+                    "import os\nimport threading",
+                ),
+                (
+                    "    tmp = path.with_name(f\"meta.{os.getpid()}.tmp\")\n    tmp.write_text(json.dumps(payload, indent=2, sort_keys=True), encoding=\"utf-8\")\n    tmp.replace(path)",
+                    "    tmp = path.with_name(f\"meta.{os.getpid()}.{threading.get_ident()}.tmp\")\n    try:\n        tmp.write_text(json.dumps(payload, indent=2, sort_keys=True), encoding=\"utf-8\")\n        tmp.replace(path)\n    except BaseException:\n        tmp.unlink(missing_ok=True)\n        raise",
+                ),
+                (
+                    "    tmp = path.with_name(f\"{path.name}.{os.getpid()}.tmp\")\n    torch.save(state, tmp)\n    tmp.replace(path)",
+                    "    tmp = path.with_name(f\"{path.name}.{os.getpid()}.{threading.get_ident()}.tmp\")\n    try:\n        torch.save(state, tmp)\n        tmp.replace(path)\n    except BaseException:\n        tmp.unlink(missing_ok=True)\n        raise",
+                ),
+                (
+                    "    state = torch.load(path, map_location=map_location, weights_only=False)",
+                    "    state = torch.load(path, map_location=map_location, weights_only=True)",
+                ),
+                (
+                    "    target = 1.0 / len(shares)\n    balanced = all(abs(s - target) <= max_imbalance for s in shares.values())",
+                    "    target = 1.0 / len(shares)\n    balanced = len(shares) >= 2 and all(abs(s - target) <= max_imbalance + 1e-9 for s in shares.values())",
+                ),
+            ],
         ),
         # --- Category 3: Technical prose (6 defective, 2 clean) ---
         ArtifactSpec(
@@ -673,6 +730,16 @@ def build_specs() -> list[ArtifactSpec]:
             source_paths=["docs/results/good-large.md"],
             is_clean=True,
             author_family="claude",
+            cleanups=[
+                (
+                    "The first item of the sample in each condition and rendering, as sent.",
+                    "The first item of the sample in four of the five condition-rendering combinations (`shown, symbolic` uses the same eight examples rendered in symbolic notation).",
+                ),
+                (
+                    "[six more examples]",
+                    "[seven more examples]",
+                ),
+            ],
         ),
         ArtifactSpec(
             slot="TP-08",

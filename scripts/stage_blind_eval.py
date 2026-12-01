@@ -11,6 +11,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import json
 import shutil
 import tempfile
 from pathlib import Path
@@ -19,6 +20,102 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 ARTIFACTS_SRC = REPO_ROOT / "corpus" / "artifacts"
 DEFAULT_STAGE_DIR = Path(tempfile.gettempdir()) / "mmr-blind-stage"
 PILOT_10 = ["A01", "A02", "A03", "A04", "A07", "A09", "A11", "A14", "A20", "A21"]
+
+
+BLIND_GUARD_PY = '''"""Claude Code PreToolUse hook enforcing deterministic blinding inside a staging dir.
+
+Blocks:
+  - All Bash calls (prevents bypassing file hooks via shell or git).
+  - Any Read/Grep/Glob outside `<stage_dir>/artifacts/` (or `<stage_dir>/PROMPT.md`).
+  - Any Write/Edit outside `<stage_dir>/outputs/A*.md`.
+
+Appends every allow/deny decision to `<stage_dir>/.blind_audit.jsonl`.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import re
+import sys
+from pathlib import Path
+
+STAGE_DIR = Path(__file__).resolve().parent.parent.parent
+ARTIFACTS_DIR = (STAGE_DIR / "artifacts").resolve()
+OUTPUTS_DIR = (STAGE_DIR / "outputs").resolve()
+PROMPT_FILE = (STAGE_DIR / "PROMPT.md").resolve()
+AUDIT_LOG = STAGE_DIR / ".blind_audit.jsonl"
+OUTPUT_NAME_RE = re.compile(r"^A\\d{2}\\.md$")
+
+
+def _log(tool: str, target: str, decision: str, reason: str) -> None:
+    entry = {
+        "ts": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+        "tool": tool,
+        "target": target,
+        "decision": decision,
+        "reason": reason,
+    }
+    with AUDIT_LOG.open("a", encoding="utf-8", newline="\\n") as f:
+        f.write(json.dumps(entry) + "\\n")
+
+
+def _resolve_target(raw: str | None) -> Path | None:
+    if not raw:
+        return None
+    p = Path(raw)
+    if not p.is_absolute():
+        p = STAGE_DIR / p
+    return p.resolve()
+
+
+def main() -> int:
+    try:
+        payload = json.loads(sys.stdin.read() or "{}")
+    except json.JSONDecodeError:
+        _log("unknown", "", "deny", "invalid hook JSON")
+        print("Blocked: invalid hook payload", file=sys.stderr)
+        return 2
+
+    tool = str(payload.get("tool_name") or "")
+    t_in = payload.get("tool_input") or {}
+
+    if tool == "Bash":
+        cmd = str(t_in.get("command") or "")
+        _log(tool, cmd[:120], "deny", "Bash disabled in blind stage")
+        print("Blocked: Bash is disabled inside the blind evaluation stage.", file=sys.stderr)
+        return 2
+
+    if tool in ("Read", "Grep", "Glob"):
+        raw = t_in.get("file_path") or t_in.get("path") or ""
+        target = _resolve_target(raw)
+        if target is None:
+            _log(tool, str(raw), "deny", "missing path")
+            print("Blocked: explicit path inside artifacts/ is required.", file=sys.stderr)
+            return 2
+        if target == PROMPT_FILE or target.is_relative_to(ARTIFACTS_DIR):
+            _log(tool, str(target), "allow", "inside artifacts/ or PROMPT.md")
+            return 0
+        _log(tool, str(target), "deny", "read outside artifacts/")
+        print(f"Blocked: blind stage only permits reading inside {ARTIFACTS_DIR} (got {target}).", file=sys.stderr)
+        return 2
+
+    if tool in ("Write", "Edit"):
+        raw = t_in.get("file_path") or ""
+        target = _resolve_target(raw)
+        if target is not None and target.parent == OUTPUTS_DIR and OUTPUT_NAME_RE.match(target.name):
+            _log(tool, str(target), "allow", "valid outputs/AXX.md write")
+            return 0
+        _log(tool, str(raw), "deny", "write outside outputs/AXX.md")
+        print(f"Blocked: blind stage only permits writing AXX.md inside {OUTPUTS_DIR} (got {raw}).", file=sys.stderr)
+        return 2
+
+    _log(tool, "", "allow", "non-guarded tool")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+'''
 
 
 def _render_prompt(stage_dir: Path, ids: list[str]) -> str:
@@ -89,6 +186,32 @@ def cmd_stage(args: argparse.Namespace) -> int:
 
     (stage_dir / "PROMPT.md").write_text(_render_prompt(stage_dir, ids), encoding="utf-8", newline="\n")
 
+    # Install deterministic PreToolUse hook inside <stage_dir>/.claude/
+    hooks_dir = stage_dir / ".claude" / "hooks"
+    hooks_dir.mkdir(parents=True, exist_ok=True)
+    guard_path = hooks_dir / "blind_guard.py"
+    guard_path.write_text(BLIND_GUARD_PY, encoding="utf-8", newline="\n")
+
+    settings = {
+        "hooks": {
+            "PreToolUse": [
+                {
+                    "matcher": "Read|Grep|Glob|Edit|Write|Bash",
+                    "hooks": [
+                        {
+                            "type": "command",
+                            "command": f'py "{guard_path}"',
+                            "timeout": 10,
+                        }
+                    ],
+                }
+            ]
+        }
+    }
+    (stage_dir / ".claude" / "settings.json").write_text(
+        json.dumps(settings, indent=2) + "\n", encoding="utf-8", newline="\n"
+    )
+
     # Sanity check: ensure no .git or manifest exists inside stage_dir
     assert not (stage_dir / ".git").exists()
     assert not (stage_dir / "manifest.json").exists()
@@ -97,6 +220,7 @@ def cmd_stage(args: argparse.Namespace) -> int:
     print(f"  Artifacts: {art_dir}")
     print(f"  Outputs:   {out_dir}")
     print(f"  Prompt:    {stage_dir / 'PROMPT.md'}")
+    print(f"  Hook:      {guard_path} (wired via .claude/settings.json)")
     return 0
 
 
